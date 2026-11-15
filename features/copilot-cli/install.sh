@@ -23,11 +23,14 @@ if [[ ${COPILOT_CLI_VERSION} != none ]]; then
     esac
 
     if [[ ${COPILOT_CLI_VERSION} = latest ]]; then
-        COPILOT_CLI_VERSION=$(curl -sSL https://api.github.com/repos/github/copilot-cli/releases/latest | jq -r ".tag_name")
-        COPILOT_CLI_VERSION=${COPILOT_CLI_VERSION#v}
+        RELEASE_URL=https://github.com/github/copilot-cli/releases/latest/download
+    else
+        RELEASE_URL=https://github.com/github/copilot-cli/releases/download/v${COPILOT_CLI_VERSION#v}
     fi
 
-    curl -sSL -o /tmp/copilot-cli.tar.gz https://github.com/github/copilot-cli/releases/download/v${COPILOT_CLI_VERSION}/copilot-linux-${ARCHITECTURE}.tar.gz
+    curl --fail --silent --show-error --location \
+        --retry 5 --retry-all-errors --retry-delay 2 --connect-timeout 15 --max-time 300 \
+        -o /tmp/copilot-cli.tar.gz "${RELEASE_URL}/copilot-linux-${ARCHITECTURE}.tar.gz"
 
     mkdir -p /usr/local/share/copilot-cli/bin
     tar -xz -f /tmp/copilot-cli.tar.gz -C /usr/local/share/copilot-cli/bin

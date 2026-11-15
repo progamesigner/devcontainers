@@ -27,17 +27,35 @@ if [[ ${HERDR_VERSION} != none ]]; then
         *) echo "unsupported architecture"; exit 1 ;;
     esac
 
+    CURL_ARGS=(--fail --silent --show-error --location
+        --retry 5 --retry-all-errors --retry-delay 2 --connect-timeout 15 --max-time 300)
+    API_HEADERS=(-H 'Accept: application/vnd.github+json')
+    if [[ -n ${GITHUB_TOKEN:-} ]]; then
+        API_HEADERS+=(-H "Authorization: Bearer ${GITHUB_TOKEN}")
+    fi
+
     if [[ ${HERDR_VERSION} = latest ]]; then
-        HERDR_VERSION=$(curl -sSL https://api.github.com/repos/herdrdev/herdr/releases/latest | jq -r ".tag_name")
+        RELEASE=$(curl "${CURL_ARGS[@]}" "${API_HEADERS[@]}" \
+            https://api.github.com/repos/herdrdev/herdr/releases/latest)
+        HERDR_VERSION=$(jq -er '.tag_name | strings | select(length > 0)' <<< "${RELEASE}")
+    else
+        RELEASE=$(curl "${CURL_ARGS[@]}" "${API_HEADERS[@]}" \
+            "https://api.github.com/repos/herdrdev/herdr/releases/tags/v${HERDR_VERSION#v}")
     fi
 
     if [[ ${HERDR_VERSION} != v* ]]; then
         HERDR_VERSION=v${HERDR_VERSION}
     fi
 
-    curl -sSL -o /tmp/herdr https://github.com/herdrdev/herdr/releases/download/${HERDR_VERSION}/herdr-linux-${ARCHITECTURE}
+    if ! SHA256=$(jq -er --arg name "herdr-linux-${ARCHITECTURE}" \
+        '.assets[]? | select(.name == $name) | .digest // empty |
+        select(test("^sha256:[0-9a-fA-F]{64}$")) | sub("^sha256:"; "")' <<< "${RELEASE}"); then
+        echo "No SHA-256 digest found for Herdr ${HERDR_VERSION} (${ARCHITECTURE})." >&2
+        exit 1
+    fi
 
-    SHA256=$(jq -er --arg name herdr-linux-${ARCHITECTURE} '.assets[] | select(.name == $name) | .digest | select(startswith("sha256:")) | sub("^sha256:"; "")' <<< $(curl -sSL https://api.github.com/repos/herdrdev/herdr/releases/tags/${HERDR_VERSION}))
+    curl "${CURL_ARGS[@]}" -o /tmp/herdr \
+        "https://github.com/herdrdev/herdr/releases/download/${HERDR_VERSION}/herdr-linux-${ARCHITECTURE}"
     echo "${SHA256}  /tmp/herdr" | sha256sum --check --status
 
     mv /tmp/herdr /usr/local/bin/herdr
