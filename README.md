@@ -28,3 +28,7 @@ All features are built from source as much as possible.
 }
 
 ```
+
+## License
+
+The [MIT License](LICENSE) covers only this repository's original code. Upstream container images, third-party software, data, and assets remain subject to their own licenses.
