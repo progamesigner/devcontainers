@@ -23,8 +23,6 @@ jobs:
         - jammy
         - noble
     steps:
-    - run: |
-        echo IMAGE_CREATED=$(date --utc +'%Y-%m-%dT%H:%M:%SZ') >> $GITHUB_ENV
     - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
     - uses: docker/setup-qemu-action@99012661954931238ded8c8b007157a8430204e1 # v4.4.0
     - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
@@ -33,23 +31,23 @@ jobs:
         registry: ghcr.io
         username: ${{ github.repository_owner }}
         password: ${{ secrets.GITHUB_TOKEN }}
+    - uses: docker/metadata-action@dc802804100637a589fabce1cb79ff13a1411302 # v6.2.0
+      id: meta
+      with:
+        images: ghcr.io/${{ github.repository }}/images/${{ matrix.distro }}
+        labels: |
+          org.opencontainers.image.authors=Yang Sheng Han <progamesigner@gmail.com>
+          org.opencontainers.image.description=Development container for ${{ matrix.distro }} ${{ matrix.variant }}
+          org.opencontainers.image.url=https://github.com/${{ github.repository }}
+          org.opencontainers.image.vendor=progamesigner
+          org.opencontainers.image.version=build-${{ github.run_number }}.${{ github.run_attempt }}
     - uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
       with:
         build-args: |
           DISTRO=${{ matrix.distro }}
           VARIANT=${{ matrix.variant }}
         context: images/${{ matrix.distro }}
-        labels: |
-          org.opencontainers.image.authors=Yang Sheng Han <progamesigner@gmail.com>
-          org.opencontainers.image.created=${{ env.IMAGE_CREATED }}
-          org.opencontainers.image.description=Image for devcontainers
-          org.opencontainers.image.documentation=https://github.com/${{ github.repository }}/images/${{ matrix.distro }}
-          org.opencontainers.image.revision=${{ github.sha }}
-          org.opencontainers.image.source=https://github.com/${{ github.repository }}
-          org.opencontainers.image.title=devcontainer/images/${{ matrix.distro }}/${{ matrix.variant }}
-          org.opencontainers.image.url=https://github.com/${{ github.repository }}
-          org.opencontainers.image.vendor=https://github.com/${{ github.repository }}
-          org.opencontainers.image.version=${{ github.sha }}
+        labels: ${{ steps.meta.outputs.labels }}
         platforms: linux/amd64,linux/arm64
         push: true
         tags: ghcr.io/${{ github.repository }}/images/${{ matrix.distro }}:${{ matrix.variant }}
