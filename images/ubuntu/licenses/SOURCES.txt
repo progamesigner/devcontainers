@@ -1,0 +1,14 @@
+This project's MIT license is in /licenses/LICENSE. Ubuntu package licenses and
+copyright notices remain in /usr/share/doc/*/copyright.
+
+For an installed binary package, obtain its exact source package and version:
+  dpkg-query -W -f='${source:Package}=${source:Version}\n' <binary-package>
+Enable deb-src entries for the image's Ubuntu release in /etc/apt/sources.list
+or /etc/apt/sources.list.d/*.sources (add deb-src to Types), then run:
+  apt-get update
+  apt-get source "$(dpkg-query -W -f='${source:Package}=${source:Version}' <binary-package>)"
+Run apt-get source in a writable directory. It downloads and extracts source;
+it does not install or rebuild the package. /etc/os-release identifies the release.
+If the version has left the apt index, look up that exact source package/version
+at https://launchpad.net/ubuntu/+source/<source-package>/<source-version>.
+Source links do not themselves supply or preserve all corresponding source.
